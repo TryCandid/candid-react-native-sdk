@@ -51,5 +51,19 @@ run('npx', ['--yes', 'pod-install', 'ios'], example);
 // CocoaPods can rewrite .xcode.env.local while installing React Native.
 refreshNodePath();
 const args = process.argv.slice(2);
-if (!args.includes('--device')) args.unshift('--device');
+if (!args.includes('--device')) {
+  const result = spawnSync('bash', [path.join(root, 'scripts', 'select-simulator.sh')], {
+    cwd: root,
+    env,
+    encoding: 'utf8',
+  });
+  if (result.error) console.error(result.error.message);
+  if (result.status !== 0) {
+    if (result.stderr) process.stderr.write(result.stderr);
+    process.exit(result.status ?? 1);
+  }
+  const [udid, name, runtime] = result.stdout.trim().split('\t');
+  console.log(`Selected ${name} on ${runtime}`);
+  args.unshift('--device', udid);
+}
 run('npx', ['expo', 'run:ios', ...args], example);
