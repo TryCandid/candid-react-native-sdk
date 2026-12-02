@@ -121,6 +121,7 @@ select_simulator() {
   xcrun simctl list -j | /usr/bin/python3 -c '
 import json
 import re
+import subprocess
 import sys
 
 floor_text = sys.argv[1]
@@ -145,20 +146,46 @@ def iphone_devices(identifier):
         found.append(device)
     return found
 
-eligible = []
-for runtime in payload.get("runtimes", []):
-    if not runtime.get("isAvailable"):
-        continue
-    identifier = runtime.get("identifier", "")
-    version = runtime_version(identifier)
-    if version is None or version < floor:
-        continue
-    iphones = iphone_devices(identifier)
-    if not iphones:
-        continue
-    eligible.append((version, identifier, iphones))
+def device_type_rank(item):
+    name = item.get("name", "")
+    if item.get("productFamily") != "iPhone" and not name.startswith("iPhone"):
+        return None
+    identifier = item.get("identifier", "")
+    if not identifier:
+        return None
+    match = re.search(r"iPhone-(\d+)", identifier) or re.search(r"iPhone (\d+)", name)
+    generation = int(match.group(1)) if match else -1
+    return (generation, identifier)
 
-if not eligible:
+def newest_iphone_device_type(runtime):
+    ranked = []
+    for item in runtime.get("supportedDeviceTypes") or []:
+        rank = device_type_rank(item)
+        if rank is not None:
+            ranked.append((rank, item))
+    if not ranked:
+        return None
+    ranked.sort()
+    return ranked[-1][1]
+
+def iphone_simulator_exists(identifier):
+    for device in devices.get(identifier, []):
+        if device.get("name", "").startswith("iPhone"):
+            return True
+    return False
+
+def emit(device, runtime_identifier):
+    state = device.get("state", "Unknown")
+    already_booted = "true" if state == "Booted" else "false"
+    print("\t".join([
+        device["udid"],
+        device.get("name", "Unknown"),
+        runtime_identifier,
+        state,
+        already_booted,
+    ]))
+
+def fail_floor():
     print(
         "No iPhone simulator is available on an iOS runtime at or above the example deployment target (%s)."
         % floor_text,
@@ -166,18 +193,63 @@ if not eligible:
     )
     raise SystemExit(1)
 
-eligible.sort(key=lambda item: item[0], reverse=True)
-_version, runtime_identifier, iphones = eligible[0]
-chosen = next((device for device in iphones if device.get("state") == "Booted"), iphones[0])
-state = chosen.get("state", "Unknown")
-already_booted = "true" if state == "Booted" else "false"
-print("\t".join([
-    chosen["udid"],
-    chosen.get("name", "Unknown"),
-    runtime_identifier,
-    state,
-    already_booted,
-]))
+meeting_floor = []
+for runtime in payload.get("runtimes", []):
+    if not runtime.get("isAvailable"):
+        continue
+    identifier = runtime.get("identifier", "")
+    version = runtime_version(identifier)
+    if version is None or version < floor:
+        continue
+    meeting_floor.append((version, identifier, runtime))
+
+if not meeting_floor:
+    fail_floor()
+
+meeting_floor.sort(key=lambda item: item[0], reverse=True)
+_version, runtime_identifier, runtime = meeting_floor[0]
+iphones = iphone_devices(runtime_identifier)
+if iphones:
+    chosen = next((device for device in iphones if device.get("state") == "Booted"), iphones[0])
+    emit(chosen, runtime_identifier)
+    raise SystemExit(0)
+
+if not iphone_simulator_exists(runtime_identifier):
+    device_type = newest_iphone_device_type(runtime)
+    if device_type is not None:
+        result = subprocess.run(
+            [
+                "xcrun",
+                "simctl",
+                "create",
+                device_type.get("name", "iPhone"),
+                device_type["identifier"],
+                runtime_identifier,
+            ],
+            capture_output=True,
+            text=True,
+        )
+        udid = result.stdout.strip()
+        if result.returncode == 0 and udid:
+            emit(
+                {
+                    "udid": udid,
+                    "name": device_type.get("name", "iPhone"),
+                    "state": "Shutdown",
+                },
+                runtime_identifier,
+            )
+            raise SystemExit(0)
+
+for _older_version, older_identifier, _older_runtime in meeting_floor[1:]:
+    older_iphones = iphone_devices(older_identifier)
+    if not older_iphones:
+        continue
+    chosen = next((device for device in older_iphones if device.get("state") == "Booted"), older_iphones[0])
+    emit(chosen, older_identifier)
+    raise SystemExit(0)
+
+fail_floor()
 ' "$floor"
 }
 

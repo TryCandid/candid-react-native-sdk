@@ -82,7 +82,7 @@ xcodebuild -workspace example/ios/candidreactnativeexample.xcworkspace \
   -destination 'generic/platform=iOS Simulator' build
 ```
 
-`npm run example:ios` selects the newest available iOS runtime that has an iPhone and is at or above the example app deployment target. It reads that target from the example Xcode project, then the Podfile, then `app.json`, then an example podspec. It reuses a booted iPhone only on that runtime. Set `SIMULATOR_ID` to an existing simulator id to override the choice, or pass `--device` to choose by name. Do not create a simulator or pin a model name or OS version.
+`npm run example:ios` selects the newest available iOS runtime at or above the example app deployment target. It reads that target from the example Xcode project, then the Podfile, then `app.json`, then an example podspec. When that runtime already has an iPhone, the script uses it and reuses a booted iPhone only on that runtime. When it has none, the script creates one iPhone simulator from the newest iPhone device type that runtime supports, and later runs reuse that simulator. If that create fails, the script uses the next newest runtime that already has an iPhone. Set `SIMULATOR_ID` to an existing simulator id to override the choice, or pass `--device` to choose by name. Do not download a runtime or pin a model name or OS version.
 
 `pod install` may need `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8` on some machines.
 
