@@ -115,7 +115,7 @@ Not yet exposed by the wrapper: rewards (`Reward`) and custom font providers. Cu
 
 ## Development notes
 
-Start the iOS sample from the repository root on a Mac with Xcode and CocoaPods installed. `npm run example:ios` selects the newest installed iOS runtime and the first available iPhone on it. It reuses a booted iPhone only when that simulator is on the selected runtime.
+Start the iOS sample from the repository root on a Mac with Xcode and CocoaPods installed. `npm run example:ios` selects the newest installed iOS runtime that has an iPhone and is at or above the example app deployment target. It reads that target from the example Xcode project, then the Podfile, then `app.json`, then an example podspec. It reuses a booted iPhone only when that simulator is on the selected runtime.
 
 ```sh
 npm run example:ios
