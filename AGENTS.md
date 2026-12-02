@@ -82,13 +82,15 @@ xcodebuild -workspace example/ios/candidreactnativeexample.xcworkspace \
   -destination 'generic/platform=iOS Simulator' build
 ```
 
+`npm run example:ios` selects the newest available iOS runtime and the first available iPhone on it. It reuses a booted iPhone only on that runtime. Set `SIMULATOR_ID` to an existing simulator id to override the choice, or pass `--device` to choose by name. Do not create a simulator or pin a model name or OS version.
+
 `pod install` may need `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8` on some machines.
 
 ## Testing Expectations
 
 There is no unit test suite yet. For any change to the native module, overlay hosting, or the example app: build the example, run it on a simulator, capture a screenshot, and inspect it before considering the work done. Touch passthrough regressions are the highest-risk failure mode; verify that taps and scrolling work in the example whenever the overlay hosting changes.
 
-`ci.yml` runs on every pull request: lint, build and the pinned-checksum check on Linux, and on macOS a real `pod install` (which downloads and verifies the pinned XCFramework) followed by an `xcodebuild` of the example. The example's native project is not in the repo — `example/.gitignore` ignores `/ios` — so CI generates it with `expo prebuild` first.
+`ci.yml` runs on every pull request: the simulator selection test, lint, build and the pinned-checksum check on Linux, and on macOS a real `pod install` (which downloads and verifies the pinned XCFramework) followed by an `xcodebuild` of the example. The example's native project is not in the repo — `example/.gitignore` ignores `/ios` — so CI generates it with `expo prebuild` first.
 
 ## Releasing
 

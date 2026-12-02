@@ -27,6 +27,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Run simulator selection test
+        run: scripts/select-simulator-test.sh
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24

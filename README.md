@@ -115,15 +115,16 @@ Not yet exposed by the wrapper: rewards (`Reward`) and custom font providers. Cu
 
 ## Development notes
 
-Start the iOS sample from the repository root on a Mac with Xcode and CocoaPods installed:
+Start the iOS sample from the repository root on a Mac with Xcode and CocoaPods installed. `npm run example:ios` selects the newest installed iOS runtime and the first available iPhone on it. It reuses a booted iPhone only when that simulator is on the selected runtime.
 
 ```sh
 npm run example:ios
 ```
 
-To select a device by name:
+Set `SIMULATOR_ID` to the id of an existing simulator to override that choice. Pass `--device` to choose by name instead:
 
 ```sh
+SIMULATOR_ID=<udid> npm run example:ios
 npm run example:ios -- --device "My iPhone"
 ```
 
